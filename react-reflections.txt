@@ -1,0 +1,66 @@
+REACT REFLECTION RESPONSES
+CW-06 - JavaScript - React
+Date: 12/7/2026
+
+
+1. Component Design & Reusability
+==============================
+
+Splitting the UI into HelloWorld, Counter, List and FilteredList gives each file one job. List only receives an items prop and maps it to rows, so it could be reused in a different app (a to-do list or catalog) unchanged. A second counter is just another <Counter />, and each copy keeps its own count state. Separation of concerns helps debugging: wrong rows point to FilteredList.filterItem(), a wrong number points only to Counter. App.js just assembles the pieces.
+
+
+
+2. State vs Props in UI Management
+===============================
+
+Props are read-only inputs passed down from a parent; state is data a component owns and changes. Here items is a prop, while count and the search/type values are state. A child cannot modify props; it asks the parent through a callback. We must use setState() because assigning this.state.count = 6 never tells React anything changed, so no re-render happens. setState() schedules an update, React re-renders, compares the result to the previous output, and updates only what changed. I use the functional form so queued updates build on each other.
+
+
+
+3. Asset Organization & Scalability
+================================
+
+With 50 components I would group by feature: src/features/produce/, src/features/counter/, plus src/components/ for shared UI. Utilities (like a filter function) go in src/utils/, data in src/data/, images in src/assets/, shared CSS variables in src/styles/. Tests sit next to the code they test. Component files use PascalCase, utilities use camelCase, and each folder has an index.js to keep imports short.
+
+
+
+4. DOM vs React's Virtual DOM
+==========================
+
+With document.getElementById, I manually tell the browser each change. In React I describe the UI for the current state, and React diffs the new virtual tree against the old one and updates only the differences. This means less code and no drift between data and screen, and declarative UI is easier to reason about. Several clicks in one handler are batched into one commit. If I edit a React-managed DOM node by hand, React doesn't know and may overwrite it. The trade-off is extra runtime work; for one trivial update, direct DOM code can be faster.
+
+
+
+5. UI/UX Decisions for Learning & Accessibility
+============================================
+
+I used a real <label> on the search box, keyboard-friendly native controls, a visible focus outline, and aria-live on the result count so screen readers announce "Showing 3 of 13 items." A native <select> is the most reliable with screen readers; custom dropdowns need correct roles and keyboard handling. Visual feedback includes the dropdown title ("Type: Fruit"), the count, and an empty-state message. A "Clear filters" button would help beginners. New React developers struggle because the virtual DOM is invisible; DevTools "highlight updates" makes it concrete.
+
+
+
+6. U1 - Can you distinguish two faulty filters?
+============================================
+
+Correct: matchesSearch && (type === 'All' || item.type === type). Fault A: AND to OR. Fault B: All bypass becomes exact type match.
+
+One pair separates all three: a search matching some but not all records, with type All. Example on my data: an + All gives Banana, Mango, Orange (correct), all 13 items (Fault A), empty list (Fault B). Backup pairs: ("", Fruit) separates A; (substring matching only a fruit, Vegetable) separates A differently. One test suffices only if the substring condition holds for the partner's six records, so I verify that first. If a record changes category, the All test is unaffected, and the Fruit/Vegetable tests must be re-predicted. Record: inputs, ordered outputs, fault found, location (FilteredList.filterItem).
+
+
+
+7. U2 - What survives a batched update?
+====================================
+
+this.setState({ count: this.state.count + 1 });  
+this.setState(prev => ({ count: prev.count + 1 }));  
+this.setState({ count: this.state.count + 1 });
+
+
+
+8. G1 - Can you defend a performance claim causally?
+=================================================
+
+Optimization: make rows a PureComponent (ListItem) so unchanged rows skip rendering when search text changes. Metrics (kept separate): row render calls, DOM mutations (MutationObserver), elapsed time (performance.now(), Profiler). Falsifier: no lower median render count, or overlapping timing ranges. Protocol: production build, 3 warm-up runs, at least 10 trials per variant, alternating order, same dataset and sequence. Report raw timings, median, spread, build mode, and instrumentation limits.
+
+
+---
+End of Document
